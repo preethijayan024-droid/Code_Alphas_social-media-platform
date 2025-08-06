@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Social Media App</title>
+  <style>
+    body {
+      font-family: Arial;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+    .post {
+      background: white;
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+    }
+    .comment {
+      margin-left: 20px;
+      font-size: 14px;
+      color: #444;
+    }
+    .form-box {
+      margin-top: 10px;
+    }
+    .form-box input[type="text"] {
+      width: 80%;
+      padding: 5px;
+    }
+    .like-button {
+      border: none;
+      background: none;
+      color: #d00;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .follow-button {
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>👋 Welcome to the Social Media App!</h1>
+
+  {% if user.is_authenticated %}
+    <p>
+      Hello, <strong>{{ user.username }}</strong> |
+      <a href="/logout">Logout</a> |
+      <a href="/create">Create Post</a>
+    </p>
+  {% else %}
+    <p>
+      <a href="/login">Login</a> |
+      <a href="/register">Register</a>
+    </p>
+  {% endif %}
+
+  <hr>
+
+  <h2>📝 All Posts</h2>
+
+  {% for post in posts %}
+    <div class="post">
+      <strong>{{ post.user.username }}</strong>
+
+      <!-- 🔁 FOLLOW BUTTON -->
+      {% if user.is_authenticated and user != post.user %}
+        <form method="POST" action="{% url 'toggle_follow' post.user.id %}" class="follow-button">
+          {% csrf_token %}
+          <button type="submit">
+            {% if post.user.id in following_ids %}
+              🔽 Unfollow
+            {% else %}
+              ➕ Follow
+            {% endif %}
+          </button>
+        </form>
+      {% endif %}
+
+      <p>{{ post.content }}</p>
+      <small>{{ post.timestamp }}</small>
+
+      <!-- ❤️ LIKE SECTION -->
+      <p>
+        Likes: {{ post.like_set.count }}
+        {% if user.is_authenticated %}
+          <form method="POST" action="{% url 'toggle_like' post.id %}">
+            {% csrf_token %}
+            <button type="submit" class="like-button">
+              {% if post.id in liked_posts %}
+                ❤️ Unlike
+              {% else %}
+                🤍 Like
+              {% endif %}
+            </button>
+          </form>
+        {% endif %}
+      </p>
+
+      <!-- 💬 COMMENT SECTION -->
+      <div class="comment-box">
+        <h4>💬 Comments:</h4>
+        {% for comment in post.comment_set.all %}
+          <div class="comment">
+            <strong>{{ comment.user.username }}</strong>: {{ comment.text }}
+          </div>
+        {% empty %}
+          <p class="comment">No comments yet.</p>
+        {% endfor %}
+
+        {% if user.is_authenticated %}
+          <form class="form-box" method="POST" action="{% url 'add_comment' post.id %}">
+            {% csrf_token %}
+            <input type="text" name="text" placeholder="Add a comment...">
+            <button type="submit">Comment</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <p>No posts yet. Create your first one!</p>
+  {% endfor %}
+
+</body>
+</html>
